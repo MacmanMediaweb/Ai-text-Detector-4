@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI vs Human Text Detection System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i data-lucide="brain"></i>
+                    <span class="logo-text">AI Text Detector</span>
+                </div>
+                <button class="collapse-btn" id="collapse-btn">
+                    <i data-lucide="chevrons-left"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active">
+                    <i data-lucide="home"></i>
+                    <span class="nav-text">Home</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i data-lucide="info"></i>
+                    <span class="nav-text">About</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i data-lucide="message-square-plus"></i>
+                    <span class="nav-text">New Chat</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i data-lucide="folder"></i>
+                    <span class="nav-text">Projects</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i data-lucide="history"></i>
+                    <span class="nav-text">Recents</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="theme-segmented-control">
+                    <button class="theme-segment active" data-theme-val="light">
+                        <i data-lucide="sun"></i>
+                        <span>Light</span>
+                    </button>
+                    <button class="theme-segment" data-theme-val="dark">
+                        <i data-lucide="moon"></i>
+                        <span>Dark</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header">
+                <button class="menu-toggle" id="menu-toggle">
+                    <i data-lucide="menu"></i>
+                </button>
+                <div class="header-actions">
+                    <div class="header-theme-toggle">
+                        <button class="theme-icon-btn active" data-theme-val="light" title="Light Mode">
+                            <i data-lucide="sun"></i>
+                            <span class="theme-label">Light</span>
+                        </button>
+                        <button class="theme-icon-btn" data-theme-val="dark" title="Dark Mode">
+                            <i data-lucide="moon"></i>
+                            <span class="theme-label">Dark</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-container">
+                <section class="hero-section">
+                    <h1>AI Text Detection</h1>
+                    <p class="subtitle">Detect whether a text is written by AI or a Human</p>
+                </section>
+
+                <form id="analysis-form" action="/" method="POST">
+                    <div class="input-card">
+                        <label for="input_text">Enter or paste your text below</label>
+                        <textarea name="input_text" id="input_text" placeholder="Type or paste your text here..." required>{{ text if text else '' }}</textarea>
+                        
+                        <div class="input-card-actions">
+                            <button type="button" class="secondary-btn">
+                                <i data-lucide="paperclip"></i>
+                                Attach File
+                            </button>
+                            <button type="submit" class="primary-btn" id="submit-btn">
+                                <i data-lucide="sparkles"></i>
+                                Analyze Text
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Loading Spinner -->
+                <div id="loader-container" class="loader-container">
+                    <div class="spinner"></div>
+                    <div class="loading-text">Analyzing text patterns...</div>
+                </div>
+
+                {% if result %}
+                <section class="results-container fade-in" id="results-section">
+                    <div class="result-card {{ 'mixed' if result.final == 'Mixed Signals' else '' }}">
+                        <div class="result-header">
+                            <span class="label">Final Prediction</span>
+                            <div class="prediction {{ 'ai' if result.final == 'AI-generated' else ('human' if result.final == 'Human-written' else '') }}">
+                                {{ result.final }}
+                            </div>
+                        </div>
+                        
+                        {% if result.final_conf %}
+                        <div class="confidence">Avg Confidence: {{ result.final_conf }}%</div>
+                        {% endif %}
+                        
+                        {% if result.note %}
+                        <p class="status-note">{{ result.note }}</p>
+                        {% endif %}
+                        
+                        {% if result.explanation %}
+                        <p class="explanation">"{{ result.explanation }}"</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="comparison-grid">
+                        <div class="model-sub-card">
+                            <h3>Stylometric Model</h3>
+                            <div class="mini-pred {{ 'ai' if result.stylo == 'AI-generated' else 'human' }}">
+                                {{ result.stylo }}
+                            </div>
+                            <div class="conf-badge">{{ result.stylo_conf }}% Confidence</div>
+                        </div>
+                        <div class="model-sub-card">
+                            <h3>Transformer Model</h3>
+                            <div class="mini-pred {{ 'ai' if result.trans == 'AI-generated' else 'human' }}">
+                                {{ result.trans }}
+                            </div>
+                            <div class="conf-badge">{{ result.trans_conf }}% Confidence</div>
+                        </div>
+                    </div>
+                </section>
+                {% endif %}
+
+                <footer class="privacy-note">
+                    <i data-lucide="shield-check"></i>
+                    <div class="note-content">
+                        <strong>Your data is secure and will not be stored.</strong>
+                        <span>We respect your privacy.</span>
+                    </div>
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        const sidebar = document.getElementById('sidebar');
+        const collapseBtn = document.getElementById('collapse-btn');
+        const menuToggle = document.getElementById('menu-toggle');
+        const themeSegments = document.querySelectorAll('.theme-segment');
+        const themeIconBtns = document.querySelectorAll('.theme-icon-btn');
+        const body = document.documentElement;
+
+        // Sidebar Collapse
+        collapseBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            const icon = collapseBtn.querySelector('i');
+            if (sidebar.classList.contains('collapsed')) {
+                icon.setAttribute('data-lucide', 'chevrons-right');
+            } else {
+                icon.setAttribute('data-lucide', 'chevrons-left');
+            }
+            lucide.createIcons();
+        });
+
+        // Mobile Menu Toggle
+        menuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('mobile-active');
+        });
+
+        // Theme Switching Logic
+        function setTheme(theme) {
+            if (theme === 'dark') {
+                body.setAttribute('data-theme', 'dark');
+            } else {
+                body.removeAttribute('data-theme');
+            }
+            localStorage.setItem('theme', theme);
+            updateThemeUI(theme);
+        }
+
+        function updateThemeUI(theme) {
+            themeSegments.forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-theme-val') === theme);
+            });
+            themeIconBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-theme-val') === theme);
+            });
+        }
+
+        themeSegments.forEach(btn => {
+            btn.addEventListener('click', () => setTheme(btn.getAttribute('data-theme-val')));
+        });
+
+        themeIconBtns.forEach(btn => {
+            btn.addEventListener('click', () => setTheme(btn.getAttribute('data-theme-val')));
+        });
+
+        // Initialize Theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        setTheme(savedTheme);
+
+        // Form handling
+        const form = document.getElementById('analysis-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const loader = document.getElementById('loader-container');
+        const results = document.getElementById('results-section');
+
+        form.addEventListener('submit', () => {
+            submitBtn.disabled = true;
+            if (results) results.style.display = 'none';
+            loader.style.display = 'flex';
+        });
+    </script>
+</body>
+</html>
